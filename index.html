@@ -1067,3 +1067,42 @@ function initPwa(){
 }
 
 window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBtn").style.display = "inline-flex";
+});
+
+async function installLatiew(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById("installBtn").style.display = "none";
+  }else{
+    alert("በ Chrome ምናሌ (⋮) ውስጥ 'Add to Home screen' ወይም 'Install app' የሚለውን ተጭነው ላጤው (Latiew) ን በስልክዎ ላይ ይጫኑ።");
+  }
+}
+
+function closeMod(id){
+  document.getElementById(id).classList.remove("open");
+}
+
+function renderAll(){
+  renderGames();
+  renderBoard();
+}
+
+initPwa();
+renderAll();
+pullCloud(true);
+
+const pAdm = new URLSearchParams(location.search).get("admin");
+if(pAdm === (cfg.secret || DEF_SECRET) || authed){
+  document.getElementById("admBtn").style.display = "inline-flex";
+}
+if(pAdm === (cfg.secret || DEF_SECRET)){
+  openAdm();
+}
+</script>
+</body>
+</html>
