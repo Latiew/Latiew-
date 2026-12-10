@@ -432,7 +432,7 @@ footer strong{color:var(--gold)}
         <div class="fg"><label>አዲስ Admin Password (አማራጭ)</label><input type="password" id="cfgNewPass" placeholder="አዲስ password"></div>
         <hr style="margin:12px 0;border:none;border-top:1px solid var(--line)">
         <div class="fg"><label>Supabase URL</label><input id="cfgSupaUrl" placeholder="https://....supabase.co"></div>
-        <div class="fg"><label>Supabase Publishable / Anon Key</label><input id="cfgSupaKey" placeholder="Sb_publishable_... ወይም eyJ..."></div>
+        <div class="fg"><label>Supabase Publishable / Anon Key</label><input id="cfgSupaKey" placeholder="sb_publishable_..."></div>
         <div class="hbtns">
           <button class="btn btn-gold btn-sq" type="button" onclick="saveCfg()">ቅንብር አስቀምጥ</button>
           <button class="btn btn-ghost btn-sq" type="button" onclick="pullCloud()">🔄 ከ Cloud አውርድ</button>
@@ -448,7 +448,7 @@ footer strong{color:var(--gold)}
 const DEF_PASS = "latiew2026";
 const DEF_SECRET = "latiew";
 const DEF_SUPA_URL = "https://lcoxghkuomhosnphgesd.supabase.co";
-const DEF_SUPA_KEY = "Sb_publishable_SEk9fZJuz8ywf-s8ARiKAQ_FmcmqUZi";
+const DEF_SUPA_KEY = "sb_publishable_SEk9fZJuz8ywf-s8ARiKAQ_FmcmqUZi";
 
 let lang = "am";
 let filterMode = "ACTIVE";
@@ -467,8 +467,8 @@ let cfg = JSON.parse(localStorage.getItem("latiew_cfg") || "null") || {
   supaUrl: DEF_SUPA_URL,
   supaKey: DEF_SUPA_KEY
 };
-if(!cfg.supaUrl) cfg.supaUrl = DEF_SUPA_URL;
-if(!cfg.supaKey) cfg.supaKey = DEF_SUPA_KEY;
+cfg.supaUrl = DEF_SUPA_URL;
+cfg.supaKey = DEF_SUPA_KEY;
 
 function makeCardArt(label, c1, c2){
   return "data:image/svg+xml;utf8," + encodeURIComponent(
