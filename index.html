@@ -435,8 +435,8 @@ footer strong{color:var(--gold)}
         <div class="fg"><label>Supabase Publishable / Anon Key</label><input id="cfgSupaKey" placeholder="sb_publishable_..."></div>
         <div class="hbtns">
           <button class="btn btn-gold btn-sq" type="button" onclick="saveCfg()">ቅንብር አስቀምጥ</button>
-          <button class="btn btn-ghost btn-sq" type="button" onclick="pullCloud()">🔄 ከ Cloud አውርድ</button>
-          <button class="btn btn-ghost btn-sq" type="button" onclick="pushCloud()">☁️ ወደ Cloud ላክ</button>
+          <button class="btn btn-ghost btn-sq" type="button" onclick="pullCloud(false)">🔄 ከ Cloud አውርድ</button>
+          <button class="btn btn-ghost btn-sq" type="button" onclick="pushCloud(false)">☁️ ወደ Cloud ላክ</button>
         </div>
         <p id="cloudMsg" style="margin-top:8px;font-size:.83rem;color:var(--muted)"></p>
       </div>
@@ -469,6 +469,15 @@ let cfg = JSON.parse(localStorage.getItem("latiew_cfg") || "null") || {
 };
 cfg.supaUrl = DEF_SUPA_URL;
 cfg.supaKey = DEF_SUPA_KEY;
+
+function supaHeaders(extra = {}){
+  const key = (cfg.supaKey || DEF_SUPA_KEY).trim();
+  const h = { apikey: key, ...extra };
+  if(key.startsWith("eyJ")){
+    h.Authorization = "Bearer " + key;
+  }
+  return h;
+}
 
 function makeCardArt(label, c1, c2){
   return "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -629,10 +638,10 @@ function sendProof(platform){
   const enc = encodeURIComponent(text);
   if(platform === "tg"){
     const u = (cfg.tg || "latiew").replace(/^@/, "");
-    window.open(`https://t.me/${u}?text=${enc}`, "_blank");
+    window.location.href = `https://t.me/${u}?text=${enc}`;
   }else{
     const w = (cfg.wa || "251983474897").replace(/[^0-9]/g, "");
-    window.open(`https://wa.me/${w}?text=${enc}`, "_blank");
+    window.location.href = `https://wa.me/${w}?text=${enc}`;
   }
 }
 
@@ -808,6 +817,7 @@ function toggleBook(gid, num){
   saveAll();
   renderAdmGames();
   renderAll();
+  pushCloud(true);
 }
 
 function setWinner(gid){
@@ -820,6 +830,7 @@ function setWinner(gid){
   saveAll();
   renderAdmGames();
   renderAll();
+  pushCloud(true);
   alert("አሸናፊ ቁጥር #" + w + " ተለጥፏል!");
 }
 
@@ -831,6 +842,7 @@ function reopen(gid){
   saveAll();
   renderAdmGames();
   renderAll();
+  pushCloud(true);
 }
 
 function delGame(gid){
@@ -840,6 +852,7 @@ function delGame(gid){
   saveAll();
   renderAdmGames();
   renderAll();
+  pushCloud(true);
 }
 
 function pickImg(e){
@@ -887,6 +900,7 @@ function createGame(e){
   admTab("games");
   renderAdmGames();
   renderAll();
+  pushCloud(true);
 }
 
 function loadCfg(){
@@ -898,7 +912,7 @@ function loadCfg(){
   document.getElementById("cfgSupaKey").value = cfg.supaKey || DEF_SUPA_KEY;
 }
 
-function saveCfg(){
+function saveCfg(silent = false){
   cfg.tb = document.getElementById("cfgTb").value.trim() || "0983474897";
   cfg.tg = document.getElementById("cfgTg").value.trim().replace(/^@/, "") || "latiew";
   cfg.wa = document.getElementById("cfgWa").value.trim().replace(/[^0-9]/g, "") || "251983474897";
@@ -909,18 +923,20 @@ function saveCfg(){
   if(np){ cfg.pass = np; document.getElementById("cfgNewPass").value = ""; }
   saveAll();
   renderAll();
-  alert("✅ ቅንብር ተቀምጧል!");
+  if(!silent) alert("✅ ቅንብር ተቀምጧል!");
 }
 
-async function pullCloud(){
-  saveCfg();
+async function pullCloud(silent = false){
   const msgEl = document.getElementById("cloudMsg");
-  msgEl.textContent = "⏳ ከ Supabase በማውረድ ላይ...";
+  if(!silent && msgEl) msgEl.textContent = "⏳ ከ Supabase በማውረድ ላይ...";
   try{
     const res = await fetch(`${cfg.supaUrl}/rest/v1/draws?select=*&order=created_at.desc`, {
-      headers: { apikey: cfg.supaKey, Authorization: `Bearer ${cfg.supaKey}` }
+      headers: supaHeaders()
     });
-    if(!res.ok){ msgEl.textContent = `⚠️ Status ${res.status} — በ Supabase ውስጥ 'draws' ቴብል መፈጠሩን ያረጋግጡ።`; return; }
+    if(!res.ok){
+      if(!silent && msgEl) msgEl.textContent = `⚠️ Status ${res.status} — በ Supabase SQL Editor ውስጥ የ draws ቴብልን ያሂዱ።`;
+      return;
+    }
     const rows = await res.json();
     if(Array.isArray(rows) && rows.length){
       games = rows.map((r, i) => ({
@@ -936,23 +952,25 @@ async function pullCloud(){
         img: r.image_url || makeCardArt(r.title_en || "Latiew Draw", "#2e1154", "#120524"),
         booked: Array.isArray(r.booked) ? r.booked : []
       }));
-      activeGameId = games.find(g => g.status === "active")?.id || games[0].id;
+      if(!games.some(g => g.id === activeGameId)){
+        activeGameId = games.find(g => g.status === "active")?.id || games[0].id;
+      }
       saveAll();
       renderAll();
-      renderAdmGames();
-      msgEl.textContent = `✅ ${games.length} እጣዎች ከ Cloud ተወርደዋል!`;
-    }else{
+      if(authed) renderAdmGames();
+      if(!silent && msgEl) msgEl.textContent = `✅ ${games.length} እጣዎች ከ Cloud ተወርደዋል!`;
+    }else if(!silent && msgEl){
       msgEl.textContent = "✅ ግንኙነት ተሳክቷል (በ draws ቴብል ውስጥ እስካሁን ውሂብ የለም)።";
     }
   }catch(_){
-    msgEl.textContent = "⚠️ ግንኙነት አልተሳካም፤ Local ሁነታ እየሰራ ነው።";
+    if(!silent && msgEl) msgEl.textContent = "⚠️ ግንኙነት አልተሳካም፤ Local ሁነታ እየሰራ ነው።";
   }
 }
 
-async function pushCloud(){
-  saveCfg();
+async function pushCloud(silent = false){
+  if(!silent) saveCfg(true);
   const msgEl = document.getElementById("cloudMsg");
-  msgEl.textContent = "⏳ ወደ Supabase በመላክ ላይ...";
+  if(!silent && msgEl) msgEl.textContent = "⏳ ወደ Supabase በመላክ ላይ...";
   try{
     const payload = games.map(g => ({
       id: g.id,
@@ -969,21 +987,20 @@ async function pushCloud(){
     }));
     const res = await fetch(`${cfg.supaUrl}/rest/v1/draws?on_conflict=id`, {
       method: "POST",
-      headers: {
-        apikey: cfg.supaKey,
-        Authorization: `Bearer ${cfg.supaKey}`,
+      headers: supaHeaders({
         "Content-Type": "application/json",
         Prefer: "resolution=merge-duplicates"
-      },
+      }),
       body: JSON.stringify(payload)
     });
     if(res.ok){
-      msgEl.textContent = `✅ ${payload.length} እጣዎች ወደ Supabase ተልከዋል!`;
+      if(!silent && msgEl) msgEl.textContent = `✅ ${payload.length} እጣዎች ወደ Supabase ተልከዋል!`;
     }else{
-      msgEl.textContent = `⚠️ መላክ አልተቻለም (Status ${res.status}) — 'draws' ቴብል መፈጠሩን ያረጋግጡ።`;
+      const errTxt = await res.text().catch(()=>"");
+      if(!silent && msgEl) msgEl.textContent = `⚠️ መላክ አልተቻለም (Status ${res.status}): ${errTxt.slice(0,90)}`;
     }
   }catch(_){
-    msgEl.textContent = "⚠️ የአውታረ መረብ ስህተት ተፈጥሯል።";
+    if(!silent && msgEl) msgEl.textContent = "⚠️ የአውታረ መረብ ስህተት ተፈጥሯል።";
   }
 }
 
@@ -1002,12 +1019,6 @@ function initPwa(){
   };
   const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
   document.getElementById("pwaManifest").href = URL.createObjectURL(blob);
-
-  if("serviceWorker" in navigator){
-    const sw = `self.addEventListener('install',e=>{self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});`;
-    const swBlob = new Blob([sw], { type: "application/javascript" });
-    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
-  }
 }
 
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -1038,6 +1049,7 @@ function renderAll(){
 
 initPwa();
 renderAll();
+pullCloud(true);
 
 const pAdm = new URLSearchParams(location.search).get("admin");
 if(pAdm === (cfg.secret || DEF_SECRET) || authed){
