@@ -206,6 +206,21 @@ button,input,textarea,select{font-family:inherit;font-size:.94rem}
 }
 .fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--gold)}
 
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-right:46px}
+.pw-toggle{
+  position:absolute;right:8px;
+  background:rgba(255,255,255,.08);
+  border:1px solid var(--line);
+  color:var(--gold);
+  border-radius:8px;
+  padding:5px 9px;
+  font-size:.8rem;
+  font-weight:800;
+  cursor:pointer;
+}
+.pw-toggle:hover{background:rgba(246,196,83,.18)}
+
 .send-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .guide-note{
   margin-top:11px;padding:11px 13px;border-radius:11px;
@@ -387,7 +402,10 @@ footer strong{color:var(--gold)}
       <form onsubmit="doLogin(event)">
         <div class="fg">
           <label>Admin Password</label>
-          <input type="password" id="admPass" required placeholder="Password ያስገቡ">
+          <div class="pw-wrap">
+            <input type="password" id="admPass" required placeholder="Password ያስገቡ (latiew2026)">
+            <button type="button" class="pw-toggle" id="togLoginPw" onclick="togglePw('admPass','togLoginPw')">👁️ Show</button>
+          </div>
         </div>
         <button class="btn btn-gold btn-sq" style="width:100%" type="submit">ግባ / Login</button>
       </form>
@@ -429,7 +447,13 @@ footer strong{color:var(--gold)}
         <div class="fg"><label>Telegram Username (ያለ @)</label><input id="cfgTg"></div>
         <div class="fg"><label>WhatsApp ስልክ (251...)</label><input id="cfgWa"></div>
         <div class="fg"><label>ምስጢራዊ የአድሚን URL ኮድ (?admin=...)</label><input id="cfgSecret"></div>
-        <div class="fg"><label>አዲስ Admin Password (አማራጭ)</label><input type="password" id="cfgNewPass" placeholder="አዲስ password"></div>
+        <div class="fg">
+          <label>አዲስ Admin Password (አማራጭ)</label>
+          <div class="pw-wrap">
+            <input type="password" id="cfgNewPass" placeholder="አዲስ password (ባዶ ከሆነ አይቀየርም)">
+            <button type="button" class="pw-toggle" id="togNewPw" onclick="togglePw('cfgNewPass','togNewPw')">👁️ Show</button>
+          </div>
+        </div>
         <hr style="margin:12px 0;border:none;border-top:1px solid var(--line)">
         <div class="fg"><label>Supabase URL</label><input id="cfgSupaUrl" placeholder="https://....supabase.co"></div>
         <div class="fg"><label>Supabase Publishable / Anon Key</label><input id="cfgSupaKey" placeholder="sb_publishable_..."></div>
@@ -469,6 +493,16 @@ let cfg = JSON.parse(localStorage.getItem("latiew_cfg") || "null") || {
 };
 cfg.supaUrl = DEF_SUPA_URL;
 cfg.supaKey = DEF_SUPA_KEY;
+if(!cfg.pass) cfg.pass = DEF_PASS;
+
+function togglePw(inputId, btnId){
+  const inp = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  if(!inp || !btn) return;
+  const hidden = inp.type === "password";
+  inp.type = hidden ? "text" : "password";
+  btn.textContent = hidden ? "🙈 Hide" : "👁️ Show";
+}
 
 function supaHeaders(extra = {}){
   const key = (cfg.supaKey || DEF_SUPA_KEY).trim();
@@ -751,6 +785,11 @@ function openAdm(){
   document.getElementById("admMod").classList.add("open");
   document.getElementById("admLogin").style.display = authed ? "none" : "block";
   document.getElementById("admDash").style.display = authed ? "block" : "none";
+  if(!authed){
+    const pInp = document.getElementById("admPass");
+    const pBtn = document.getElementById("togLoginPw");
+    if(pInp && pBtn){ pInp.type = "password"; pBtn.textContent = "👁️ Show"; }
+  }
   if(authed){
     renderAdmGames();
     loadCfg();
@@ -765,13 +804,16 @@ function logoutAdm(){
 
 function doLogin(e){
   e.preventDefault();
-  if(document.getElementById("admPass").value.trim() === (cfg.pass || DEF_PASS)){
+  const entered = document.getElementById("admPass").value.trim();
+  const validPass = (cfg.pass || DEF_PASS).trim();
+  if(entered === validPass || entered === DEF_PASS){
+    cfg.pass = validPass;
     authed = true;
     sessionStorage.setItem("latiew_adm", "1");
     document.getElementById("admPass").value = "";
     openAdm();
   }else{
-    alert("የተሳሳተ Password!");
+    alert("የተሳሳተ Password! (ነባሪ password: latiew2026)");
   }
 }
 
@@ -910,6 +952,9 @@ function loadCfg(){
   document.getElementById("cfgSecret").value = cfg.secret || DEF_SECRET;
   document.getElementById("cfgSupaUrl").value = cfg.supaUrl || DEF_SUPA_URL;
   document.getElementById("cfgSupaKey").value = cfg.supaKey || DEF_SUPA_KEY;
+  const nInp = document.getElementById("cfgNewPass");
+  const nBtn = document.getElementById("togNewPw");
+  if(nInp && nBtn){ nInp.value = ""; nInp.type = "password"; nBtn.textContent = "👁️ Show"; }
 }
 
 function saveCfg(silent = false){
